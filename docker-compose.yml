@@ -1,0 +1,31 @@
+services:
+  api:
+    image: tripwire-local
+    build: .
+    environment: &tripwire-environment
+      DB_PATH: /opt/tripwire/data/tripwire_audit.db
+      POLICY_PATH: /opt/tripwire/policies/enterprise_policy.yaml
+      FAIL_MODE: ${FAIL_MODE:-closed}
+      TRIPWIRE_API_KEY: ${TRIPWIRE_API_KEY:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - audit-data:/opt/tripwire/data
+
+  dashboard:
+    image: tripwire-local
+    build: .
+    command: ["python", "-m", "streamlit", "run", "ui/dashboard.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    environment:
+      <<: *tripwire-environment
+      API_BASE_URL: http://api:8000
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - audit-data:/opt/tripwire/data
+
+volumes:
+  audit-data:
